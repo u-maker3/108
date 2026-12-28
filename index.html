@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#9e263c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="煩悩おみくじ">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon.png?v=3">
+<link rel="icon" type="image/png" href="./icon.png?v=3">
 <title>うめこの煩悩おみくじ108</title>
 <style>
 :root{--cream:#fff9eb;--ink:#32291e;--red:#a62c43;--red2:#711d32;--gold:#b58b4d;--muted:#746658}
@@ -70,6 +72,7 @@ main{max-width:480px;margin:auto;padding:22px 16px max(20px,env(safe-area-inset-
 @media(max-width:350px){.white-panel{grid-template-columns:72px minmax(0,1fr);padding-inline:8px}.result-umeko{width:72px;height:116px}.dark-scene{grid-template-columns:82px minmax(0,1fr);padding-inline:8px}.dark-umeko{width:82px;height:120px}.bubble .message{font-size:14px}.paperhead{font-size:10px}.num{font-size:11px}.detail p{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.result:not([hidden]) .boomlabel{animation:none}}
 
+.image-preview{margin:12px 5px 0 0;padding:12px;border:2px solid #302331;border-radius:12px;background:#fff9eb;text-align:center}.image-preview img{display:block;width:100%;height:auto;border-radius:8px;margin:0 0 12px;-webkit-touch-callout:default}.download-image{display:block;color:#512963;font-size:14px;font-weight:900;border:2px solid #302331;border-radius:9px;padding:11px;text-decoration:none}.actions button:disabled{opacity:.55;cursor:wait}
 </style>
 </head>
 <body>
@@ -109,9 +112,9 @@ main{max-width:480px;margin:auto;padding:22px 16px max(20px,env(safe-area-inset-
 </div>
 <div class="paperfoot"><span>2027年も うめこをよろしく♡</span></div>
 </article>
-<div class="actions"><button class="secondary" id="share">結果をシェア</button><button class="secondary" id="copy">文章をコピー</button></div>
+<div class="actions"><button class="secondary" id="share" disabled>画像でシェア</button><button class="secondary" id="saveImage" disabled>画像を保存</button></div>
 <button class="primary" id="again">もう一回、煩悩を増やす</button>
-<p class="status" id="status" role="status"></p><textarea class="fallback" id="fallback" readonly hidden aria-label="共有用のおみくじ結果"></textarea>
+<p class="status" id="status" role="status"></p><div id="imagePreview" class="image-preview" hidden><img id="sharedImage" alt="シェア用おみくじ画像"><a id="downloadImage" class="download-image" download>PNGをダウンロード</a></div>
 </section>
 <footer class="footer"><span>2027年も、うめこをよろしくお願いします♡</span><br>お遊びのおみくじです。結果は笑いのヒントに。<br>個人情報の入力・保存なし。</footer>
 </main>
@@ -122,11 +125,130 @@ const $=id=>document.getElementById(id);
 $('signature').src=document.querySelector('.character').src;
 let current=null, busy=false;
 function randomIndex(){const n=fortunes.length; if(globalThis.crypto&&crypto.getRandomValues){const a=new Uint32Array(1);const limit=2**32-(2**32%n);do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%n}return Math.floor(Math.random()*n)}
-function present(index){current=index;const f=fortunes[index];$('num').textContent='No.'+String(index+1).padStart(3,'0')+' / 108';['fortune','message','item','action','dark'].forEach((id,i)=>$(id).textContent=f[i]);$('rareFlag').hidden=index!==107;$('paper').classList.toggle('rare',index===107);$('boomlabel').textContent=index===107?'煩悩、完全制覇!!':'煩悩、発覚!!';$('status').textContent='';$('fallback').hidden=true;$('start').hidden=true;$('result').hidden=false;scrollTo({top:0,behavior:'instant'});}
-function draw(){if(busy)return;busy=true;$('start').hidden=false;$('result').hidden=true;$('draw').disabled=true;$('tube').disabled=true;$('draw').textContent='シャカシャカ…';$('tube').classList.add('shaking');scrollTo({top:0,behavior:'instant'});const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?100:850;setTimeout(()=>{present(randomIndex());$('tube').classList.remove('shaking');$('draw').disabled=false;$('tube').disabled=false;$('draw').textContent='おみくじを引く';busy=false;},delay);}
-function shareText(){if(current===null)return '';const f=fortunes[current];let s='うめこの煩悩おみくじ108\nNo.'+String(current+1).padStart(3,'0')+'【'+f[0]+'】\n'+f[1]+'\n謎のラッキーアイテム：'+f[2]+'\n本日のしょうもない指令：'+f[3]+'\n闇うめこ：'+f[4]+'\n#うめこの煩悩おみくじ108';if(/^https?:$/.test(location.protocol))s+='\n'+location.origin+location.pathname;return s;}
-async function copy(){const t=shareText();if(!t)return;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);$('status').textContent='コピーできたで！';return;}}catch(e){}const el=$('fallback');el.value=t;el.hidden=false;el.focus();el.select();el.setSelectionRange(0,t.length);try{if(document.execCommand('copy')){$('status').textContent='コピーできたで！';el.hidden=true;return;}}catch(e){}$('status').textContent='文章を長押ししてコピーしてな。';}
-$('draw').addEventListener('click',draw);$('tube').addEventListener('click',draw);$('again').addEventListener('click',draw);$('copy').addEventListener('click',copy);$('share').addEventListener('click',async()=>{if(navigator.share){try{await navigator.share({title:'うめこの煩悩おみくじ108',text:shareText()});$('status').textContent='共有ありがとう♡';return;}catch(e){if(e.name==='AbortError')return;}}await copy();});
+function present(index){current=index;const f=fortunes[index];$('num').textContent='No.'+String(index+1).padStart(3,'0')+' / 108';['fortune','message','item','action','dark'].forEach((id,i)=>$(id).textContent=f[i]);$('rareFlag').hidden=index!==107;$('paper').classList.toggle('rare',index===107);$('boomlabel').textContent=index===107?'煩悩、完全制覇!!':'煩悩、発覚!!';$('status').textContent='';$('imagePreview').hidden=true;$('start').hidden=true;$('result').hidden=false;scrollTo({top:0,behavior:'instant'});prepareImage(index);}
+function draw(){if(busy||sharing)return;busy=true;generation++;releaseImage();$('start').hidden=false;$('result').hidden=true;$('draw').disabled=true;$('tube').disabled=true;$('draw').textContent='シャカシャカ…';$('tube').classList.add('shaking');scrollTo({top:0,behavior:'instant'});const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?100:850;setTimeout(()=>{present(randomIndex());$('tube').classList.remove('shaking');$('draw').disabled=false;$('tube').disabled=false;$('draw').textContent='おみくじを引く';busy=false;},delay);}
+// Native Canvas export: artwork and all result text, no browser chrome or buttons.
+const EXPORT_W=1080, EXPORT_H=1350;
+const palette={ink:'#302331',red:'#a82237',yellow:'#fff0ac',cream:'#fff8e7',purple:'#3f254f',dark:'#21162d'};
+const fontFamily='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif';
+function font(ctx,size,weight=800){ctx.font=weight+' '+size+'px '+fontFamily;}
+function roundPath(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function box(ctx,x,y,w,h,r,fill,stroke=null,lw=5){roundPath(ctx,x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
+function dots(ctx,x,y,w,h,bg,dot,step=26){ctx.fillStyle=bg;ctx.fillRect(x,y,w,h);ctx.fillStyle=dot;for(let i=x+10;i<x+w;i+=step)for(let j=y+10;j<y+h;j+=step){ctx.beginPath();ctx.arc(i,j,2.6,0,Math.PI*2);ctx.fill()}}
+function fitLines(ctx,text,maxWidth,maxHeight,initial,min=23,weight=800,lh=1.34){
+ const chars=Array.from(String(text)); let lines=[],size=initial,lineHeight;
+ for(;size>=min;size--){font(ctx,size,weight);lines=[];let line='';
+  for(const ch of chars){if(ch==='\n'){lines.push(line);line='';continue;}if(line && ctx.measureText(line+ch).width>maxWidth){lines.push(line);line=ch;}else line+=ch;}
+  if(line||!lines.length)lines.push(line);
+  // Avoid punctuation-only last lines and tiny orphan fragments in Japanese.
+  if(lines.length>1 && Array.from(lines[lines.length-1]).length<=2 && size>min)continue;
+  const forbidden=/^[、。！？!?…」』）】ぁぃぅぇぉっゃゅょァィゥェォッャュョー]/u;
+  for(let j=1;j<lines.length;j++){while(forbidden.test(lines[j])&&Array.from(lines[j-1]).length>1){let a=Array.from(lines[j-1]);lines[j]=a.pop()+lines[j];lines[j-1]=a.join('');}}
+  if(lines.length>1){const j=lines.length-1;
+   while(ctx.measureText(lines[j]).width<maxWidth*.55 && Array.from(lines[j-1]).length>2){
+    let a=Array.from(lines[j-1]), moved=a.pop();let candidate=moved+lines[j];
+    if(ctx.measureText(candidate).width>maxWidth||ctx.measureText(a.join('')).width<ctx.measureText(candidate).width)break;
+    lines[j-1]=a.join('');lines[j]=candidate;
+   }
+   while(forbidden.test(lines[j])&&Array.from(lines[j-1]).length>1){let a=Array.from(lines[j-1]);lines[j]=a.pop()+lines[j];lines[j-1]=a.join('');}
+  }
+  lineHeight=Math.ceil(size*lh);
+  if(lines.length*lineHeight<=maxHeight && lines.every(x=>ctx.measureText(x).width<=maxWidth))break;
+ }
+ if(size<min){size=min;lineHeight=Math.ceil(size*lh);}
+ return {lines,size,lineHeight,height:lines.length*lineHeight,weight};
+}
+function textBlock(ctx,text,x,y,w,h,size,{color=palette.ink,align='left',weight=800,min=23,outline=false,lh=1.34}={}){
+ const f=fitLines(ctx,text,w,h,size,min,weight,lh);font(ctx,f.size,f.weight);ctx.textBaseline='middle';ctx.textAlign=align;ctx.fillStyle=color;
+ const xx=align==='center'?x+w/2:x, yy=y+(h-f.height)/2+f.lineHeight/2;
+ f.lines.forEach((line,i)=>{if(outline){ctx.strokeStyle='#fff';ctx.lineJoin='round';ctx.lineWidth=11;ctx.strokeText(line,xx,yy+i*f.lineHeight)}ctx.fillText(line,xx,yy+i*f.lineHeight)});
+ return f;
+}
+function contain(ctx,img,x,y,w,h){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;const k=Math.min(w/iw,h/ih);ctx.drawImage(img,x+(w-iw*k)/2,y+(h-ih*k)/2,iw*k,ih*k)}
+function bubble(ctx,x,y,w,h,fill='#fff',edge=palette.ink){
+ box(ctx,x+6,y+7,w,h,24,edge);box(ctx,x,y,w,h,24,fill,edge,6);
+ ctx.fillStyle=fill;ctx.strokeStyle=edge;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x+5,y+h*.36);ctx.lineTo(x-30,y+h*.49);ctx.lineTo(x+5,y+h*.62);ctx.fill();ctx.stroke();ctx.fillStyle=fill;ctx.fillRect(x+1,y+h*.36+4,12,h*.26-8);
+}
+function sparkle(ctx,x,y,r){ctx.fillStyle='#f14a40';ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+r*.2,y-r*.2,x+r,y);ctx.quadraticCurveTo(x+r*.2,y+r*.2,x,y+r);ctx.quadraticCurveTo(x-r*.2,y+r*.2,x-r,y);ctx.quadraticCurveTo(x-r*.2,y-r*.2,x,y-r);ctx.fill();}
+function drawCard(canvas,f,index,white,dark){
+ const ctx=canvas.getContext('2d');const rare=index===107;canvas.width=EXPORT_W;canvas.height=EXPORT_H;
+ ctx.fillStyle='#f7ead6';ctx.fillRect(0,0,EXPORT_W,EXPORT_H);box(ctx,29,30,1030,1300,29,palette.ink);
+ ctx.save();roundPath(ctx,20,20,1030,1300,29);ctx.clip();
+ // identity
+ ctx.fillStyle=palette.ink;ctx.fillRect(20,20,1030,70);
+ textBlock(ctx,'うめこの煩悩おみくじ108',46,25,690,60,34,{color:'#fff',min:25});
+ textBlock(ctx,'No.'+String(index+1).padStart(3,'0')+' / 108',780,25,244,60,28,{color:'#fff0ae',align:'center',min:22});
+ // comic burst
+ ctx.fillStyle=rare?'#ffdf6c':palette.yellow;ctx.fillRect(20,90,1030,230);
+ ctx.save();ctx.beginPath();ctx.rect(20,90,1030,230);ctx.clip();ctx.fillStyle='#fff9db';
+ for(let i=0;i<20;i++){const a=i*Math.PI/10;ctx.beginPath();ctx.moveTo(535,205);ctx.lineTo(535+Math.cos(a)*1300,205+Math.sin(a)*1300);ctx.lineTo(535+Math.cos(a+.033)*1300,205+Math.sin(a+.033)*1300);ctx.closePath();ctx.fill()}ctx.restore();
+ box(ctx,362,108,356,64,15,palette.ink);box(ctx,355,101,356,64,15,'#fff',palette.ink,6);
+ textBlock(ctx,rare?'煩悩、完全制覇!!':'煩悩、発覚!!',367,105,332,57,38,{align:'center',min:28});
+ sparkle(ctx,84,209,34);sparkle(ctx,976,226,34);
+ textBlock(ctx,f[0],96,175,888,129,76,{color:rare?'#875100':palette.red,align:'center',outline:true,min:40,lh:1.2});
+ // White Umeko panel
+ dots(ctx,20,320,1030,304,palette.cream,'#e7d8bd',26);
+ contain(ctx,white,48,335,252,270);
+ bubble(ctx,333,340,680,260);textBlock(ctx,'うめこのお告げ',357,351,628,38,29,{color:palette.red,min:24});
+ textBlock(ctx,f[1],357,395,628,191,39,{min:29,lh:1.32});
+ // lucky item / directive
+ ctx.fillStyle=palette.cream;ctx.fillRect(20,624,1030,264);
+ for(const [y,fill,circle,symbol,label,value] of [[630,'#fffdf6','#ffeaa3','品','謎のラッキーアイテム',f[2]],[758,'#f3ebff','#e5d0fa','令','本日のしょうもない指令',f[3]]]){
+  box(ctx,55,y+6,962,113,20,palette.ink);box(ctx,49,y,962,113,20,fill,palette.ink,5);
+  box(ctx,70,y+21,72,72,36,circle,'#a87365',3);textBlock(ctx,symbol,70,y+21,72,72,38,{align:'center'});
+  textBlock(ctx,label,164,y+7,815,33,26,{color:'#714254',min:21});textBlock(ctx,value,164,y+40,815,65,35,{min:27,lh:1.15});
+ }
+ // dark Umeko
+ ctx.fillStyle=palette.dark;ctx.fillRect(20,888,1030,57);textBlock(ctx,'闇うめこ、物申す。',49,891,960,48,34,{color:'#f5d2ff'});
+ dots(ctx,20,945,1030,302,palette.purple,'#675077',26);contain(ctx,dark,42,951,260,290);
+ bubble(ctx,335,975,678,245,'#fff',palette.dark);textBlock(ctx,f[4],357,994,631,205,52,{color:'#2d1b3e',min:32,lh:1.28});
+ // sign-off and URL (for images reposted without text)
+ ctx.fillStyle=palette.yellow;ctx.fillRect(20,1247,1030,73);
+ textBlock(ctx,'2027年も うめこをよろしく♡',42,1250,986,37,30,{align:'center',min:24});
+ textBlock(ctx,'u-maker3.github.io/108/',42,1286,986,27,22,{align:'center',color:'#714254',min:19,weight:700});
+ ctx.restore();box(ctx,20,20,1030,1300,29,null,palette.ink,8);
+ // Panel dividers
+ ctx.fillStyle=palette.ink;for(const y of [320,888,1247])ctx.fillRect(24,y-3,1022,6);
+ return canvas;
+}
+
+let resultFile=null, resultURL=null, generation=0, sharing=false;
+function releaseImage(){if(resultURL){URL.revokeObjectURL(resultURL);resultURL=null;}resultFile=null;$('imagePreview').hidden=true;$('sharedImage').removeAttribute('src');$('downloadImage').removeAttribute('href');}
+function loadImage(img){if(img.complete&&img.naturalWidth)return Promise.resolve(img);return new Promise((resolve,reject)=>{img.addEventListener('load',()=>resolve(img),{once:true});img.addEventListener('error',reject,{once:true});if(img.complete&&!img.naturalWidth)reject(new Error('画像を読み込めません'));});}
+function canvasToBlob(canvas){return new Promise((resolve,reject)=>{try{canvas.toBlob(b=>b?resolve(b):reject(new Error('PNGを作れません')),'image/png')}catch(e){reject(e)}})}
+async function prepareImage(index){
+ const ticket=++generation;releaseImage();$('share').disabled=true;$('saveImage').disabled=true;$('share').textContent='画像を準備中…';
+ try{
+  const [white,dark]=await Promise.all([loadImage($('signature')),loadImage(document.querySelector('.dark-umeko'))]);
+  const canvas=document.createElement('canvas');
+  drawCard(canvas,fortunes[index],index,white,dark);
+  const blob=await canvasToBlob(canvas);
+  if(ticket!==generation||current!==index)return;
+  const filename='umeko-108-No'+String(index+1).padStart(3,'0')+'.png';
+  resultFile=typeof File==='function'?new File([blob],filename,{type:'image/png'}):null;
+  resultURL=URL.createObjectURL(blob);$('sharedImage').src=resultURL;$('downloadImage').href=resultURL;$('downloadImage').download=filename;
+  $('share').disabled=false;$('saveImage').disabled=false;$('share').textContent='画像でシェア';
+ }catch(e){if(ticket!==generation)return;$('share').textContent='画像準備に失敗';$('status').textContent='画像を作れませんでした。もう一度引いてみてな。';}
+}
+function showPreview(message){if(!resultURL)return;$('imagePreview').hidden=false;$('status').textContent=message||'画像を長押しで写真に保存できるで。';$('imagePreview').scrollIntoView({behavior:'smooth',block:'nearest'});}
+async function shareImage(){
+ if(sharing||!resultURL)return;
+ const file=resultFile;let canShare=!!(file&&navigator.share);
+ if(canShare&&navigator.canShare){try{canShare=navigator.canShare({files:[file]})}catch(e){canShare=false}}
+ if(!canShare){showPreview('このブラウザでは画像の直接シェアができへんみたい。下の画像を保存してシェアしてな。');return;}
+ sharing=true;$('share').disabled=true;
+ try{
+  await navigator.share({files:[file],title:'うめこの煩悩おみくじ108'});
+  $('status').textContent='共有ありがとう♡';
+ }catch(e){if(e.name!=='AbortError')showPreview('画像の直接シェアができへんかった。下の画像を保存してな。');}
+ finally{sharing=false;if(resultURL)$('share').disabled=false}
+}
+$('draw').addEventListener('click',draw);
+$('tube').addEventListener('click',draw);
+$('again').addEventListener('click',draw);
+$('share').addEventListener('click',shareImage);
+$('saveImage').addEventListener('click',()=>showPreview('画像を長押しで写真に保存、またはPNGをダウンロードしてな。'));
+
 </script>
 </body>
 </html>
