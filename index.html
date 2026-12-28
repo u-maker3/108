@@ -73,6 +73,7 @@ main{max-width:480px;margin:auto;padding:22px 16px max(20px,env(safe-area-inset-
 @media(prefers-reduced-motion:reduce){.result:not([hidden]) .boomlabel{animation:none}}
 
 .image-preview{margin:12px 5px 0 0;padding:12px;border:2px solid #302331;border-radius:12px;background:#fff9eb;text-align:center}.image-preview img{display:block;width:100%;height:auto;border-radius:8px;margin:0 0 12px;-webkit-touch-callout:default}.download-image{display:block;color:#512963;font-size:14px;font-weight:900;border:2px solid #302331;border-radius:9px;padding:11px;text-decoration:none}.actions button:disabled{opacity:.55;cursor:wait}
+.link-share{display:block;margin:0 auto 12px;padding:5px 12px;min-height:36px;border:0;background:transparent;color:#512963;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -113,8 +114,9 @@ main{max-width:480px;margin:auto;padding:22px 16px max(20px,env(safe-area-inset-
 <div class="paperfoot"><span>2027年も うめこをよろしく♡</span></div>
 </article>
 <div class="actions"><button class="secondary" id="share" disabled>画像でシェア</button><button class="secondary" id="saveImage" disabled>画像を保存</button></div>
+<button class="link-share" id="shareLink">URLだけシェアする</button>
 <button class="primary" id="again">もう一回、煩悩を増やす</button>
-<p class="status" id="status" role="status"></p><div id="imagePreview" class="image-preview" hidden><img id="sharedImage" alt="シェア用おみくじ画像"><a id="downloadImage" class="download-image" download>PNGをダウンロード</a></div>
+<p class="status" id="status" role="status"></p><div id="linkFallback" class="image-preview" hidden><a href="https://u-maker3.github.io/108/" rel="noopener">https://u-maker3.github.io/108/</a></div><div id="imagePreview" class="image-preview" hidden><img id="sharedImage" alt="シェア用おみくじ画像"><a id="downloadImage" class="download-image" download>PNGをダウンロード</a></div>
 </section>
 <footer class="footer"><span>2027年も、うめこをよろしくお願いします♡</span><br>お遊びのおみくじです。結果は笑いのヒントに。<br>個人情報の入力・保存なし。</footer>
 </main>
@@ -212,8 +214,10 @@ function drawCard(canvas,f,index,white,dark){
  return canvas;
 }
 
+const PUBLIC_APP_URL='https://u-maker3.github.io/108/';
+const PUBLIC_SHARE_TEXT='うめこの煩悩おみくじ108\n'+PUBLIC_APP_URL;
 let resultFile=null, resultURL=null, generation=0, sharing=false;
-function releaseImage(){if(resultURL){URL.revokeObjectURL(resultURL);resultURL=null;}resultFile=null;$('imagePreview').hidden=true;$('sharedImage').removeAttribute('src');$('downloadImage').removeAttribute('href');}
+function releaseImage(){if(resultURL){URL.revokeObjectURL(resultURL);resultURL=null;}resultFile=null;$('imagePreview').hidden=true;$('linkFallback').hidden=true;$('sharedImage').removeAttribute('src');$('downloadImage').removeAttribute('href');}
 function loadImage(img){if(img.complete&&img.naturalWidth)return Promise.resolve(img);return new Promise((resolve,reject)=>{img.addEventListener('load',()=>resolve(img),{once:true});img.addEventListener('error',reject,{once:true});if(img.complete&&!img.naturalWidth)reject(new Error('画像を読み込めません'));});}
 function canvasToBlob(canvas){return new Promise((resolve,reject)=>{try{canvas.toBlob(b=>b?resolve(b):reject(new Error('PNGを作れません')),'image/png')}catch(e){reject(e)}})}
 async function prepareImage(index){
@@ -233,12 +237,12 @@ async function prepareImage(index){
 function showPreview(message){if(!resultURL)return;$('imagePreview').hidden=false;$('status').textContent=message||'画像を長押しで写真に保存できるで。';$('imagePreview').scrollIntoView({behavior:'smooth',block:'nearest'});}
 async function shareImage(){
  if(sharing||!resultURL)return;
- const file=resultFile;let canShare=!!(file&&navigator.share);
- if(canShare&&navigator.canShare){try{canShare=navigator.canShare({files:[file]})}catch(e){canShare=false}}
+ const file=resultFile;const payload={files:[file],text:PUBLIC_SHARE_TEXT};let canShare=!!(file&&navigator.share);
+ if(canShare&&navigator.canShare){try{canShare=navigator.canShare(payload)}catch(e){canShare=false}}
  if(!canShare){showPreview('このブラウザでは画像の直接シェアができへんみたい。下の画像を保存してシェアしてな。');return;}
  sharing=true;$('share').disabled=true;
  try{
-  await navigator.share({files:[file],title:'うめこの煩悩おみくじ108'});
+  await navigator.share(payload);
   $('status').textContent='共有ありがとう♡';
  }catch(e){if(e.name!=='AbortError')showPreview('画像の直接シェアができへんかった。下の画像を保存してな。');}
  finally{sharing=false;if(resultURL)$('share').disabled=false}
@@ -247,6 +251,10 @@ $('draw').addEventListener('click',draw);
 $('tube').addEventListener('click',draw);
 $('again').addEventListener('click',draw);
 $('share').addEventListener('click',shareImage);
+$('shareLink').addEventListener('click',async()=>{
+ if(navigator.share){try{await navigator.share({text:PUBLIC_SHARE_TEXT});$('status').textContent='共有ありがとう♡';return;}catch(e){if(e.name==='AbortError')return;}}
+ $('linkFallback').hidden=false;$('status').textContent='このURLを長押しして共有してな。';
+});
 $('saveImage').addEventListener('click',()=>showPreview('画像を長押しで写真に保存、またはPNGをダウンロードしてな。'));
 
 </script>
